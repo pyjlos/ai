@@ -8,19 +8,19 @@ Each entry: repo, what we draw from it, last-reviewed ref and date.
 
 - URL: https://github.com/cursor/plugins/tree/main/pstack
 - Draws: skills (`skills/pstack/skills/*`)
-- Last reviewed: `f9be7aa00c2b2bf4b13562143a6918445e06b99d` (2026-10-18)
+- Last reviewed: `f9be7aa00c2b2bf4b13562143a6918445e06b99d` (2026-12-02)
 
 ## cursor/plugins — cursor-team-kit
 
 - URL: https://github.com/cursor/plugins/tree/main/cursor-team-kit
 - Draws: skills (`cursor-team-kit/skills/*`)
-- Last reviewed: `f9be7aa00c2b2bf4b13562143a6918445e06b99d` (2026-10-18)
+- Last reviewed: `f9be7aa00c2b2bf4b13562143a6918445e06b99d` (2026-12-02)
 
 ## mattpocock/skills
 
 - URL: https://github.com/mattpocock/skills
 - Draws: skills (`skills/engineering/*`, `skills/productivity/*`, `skills/misc/*`; skip `skills/deprecated/*`, `skills/in-progress/*`)
-- Last reviewed: registered, not yet reviewed — baseline ref `49dd158d1076134a641b33efb035946536778336` (2026-10-18)
+- Last reviewed: registered, not yet reviewed — baseline ref `49dd158d1076134a641b33efb035946536778336` (2026-12-02)
 
 ## humanlayer/skills — show-me
 
@@ -32,4 +32,4 @@ Each entry: repo, what we draw from it, last-reviewed ref and date.
 
 - URL: https://github.com/morluto/rea
 - Draws: skills (`.agents/skills/reverse-engineer-anything`; see `skills/engineering/reverse-engineer-anything/CREDITS.md`)
-- Last reviewed: `a6a2527ade0fb115358194e29a0538ec9af45846` (2026-11-11)
+- Last reviewed: `a6a2527ade0fb115358194e29a0538ec9af45846` (2026-12-02)
