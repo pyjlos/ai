@@ -29,7 +29,7 @@ jobs:
         # but it is pi-freeflow's own documented --model usage example, so it's
         # kept as specified rather than substituted for a catalog entry.
         run: |
-          pi -p --model freeflow/deepseek-v4.1-flash-free:high "$(cat <<'PROMPT'
+          pi -p --model openrouter/free "$(cat <<'PROMPT'
           You are performing the review described by this repo's
           skills/engineering/review-community-sources/SKILL.md (that skill has
           disable-model-invocation: true, so it never auto-triggers; follow these
