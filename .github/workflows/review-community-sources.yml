@@ -46,38 +46,47 @@ jobs:
           3. Compare each new or changed item against what this repo already has
              (skills/, rules/, agents/, commands/). Skip anything this repo already
              ported or that duplicates an existing capability.
-          4. For everything left, write one candidate: name, source path, and a
-             one-line rationale for why it's worth adopting (what gap it fills,
-             not a restatement of its description).
+          4. For everything left, decide whether to adopt it. For each candidate
+             you decide to adopt, actually port it in: copy/adapt the file(s) into
+             this repo under `skills/`, `rules/`, `agents/`, or `commands/` as
+             appropriate, following this repo's CLAUDE.md structure conventions
+             (YAML frontmatter with `name`/`description` for skills; agents end
+             with a `## Behavioral Expectations` section; rules stay single-purpose
+             and concrete). Add a `CREDITS.md` file alongside each newly ported
+             skill/agent/command, following the existing attribution pattern (see
+             `skills/engineering/reverse-engineer-anything/CREDITS.md` and
+             `skills/engineering/pr/CREDITS.md`): name the upstream repo, path,
+             license, and the commit/ref you ported from. For each candidate you
+             decide to skip, note why (duplicate, not a fit, needs follow-up).
 
-          Write the output as a proposal list, grouped by source repo, each
-          candidate formatted as:
+          Build a proposal summary, grouped by source repo, with one line per
+          candidate:
 
-            - `<name>` (`<source path>`) — `<one-line rationale>`
+            - `<name>` (`<source path>`) — adopted: `<one-line rationale>`
+            - `<name>` (`<source path>`) — skipped: `<one-line reason>`
 
-          This is a proposal only, for a human or firstmate to decide on later.
-          Do not copy any proposed skill/agent/command file, do not open a PR
-          yourself, do not merge anything — only report.
-
-          Write this proposal list to a new file at
-          outputs/community-sources-review/<YYYY-MM-DD>.md (today's date, one file
-          per run).
+          This proposal summary is not committed to the repo. Write it instead to
+          `/tmp/community-sources-review-body.md` — it becomes the PR body for the
+          branch carrying the adopted files, so a human or firstmate can see what
+          was adopted, what was skipped, and why before deciding whether to merge.
 
           After the review pass, for each repo you actually reviewed (diffed
           against its prior ref, not skipped), update only its "Last reviewed"
           line in skills/community-sources.md to the ref you diffed against and
           today's date. Leave unreviewed entries untouched.
 
-          Make no other file changes: touch only the new dated file under
-          outputs/community-sources-review/ and the "Last reviewed" lines in
-          skills/community-sources.md.
+          Make no other file changes beyond: the newly ported files and their
+          CREDITS.md files under skills/, rules/, agents/, or commands/; the
+          "Last reviewed" lines in skills/community-sources.md; and the proposal
+          summary at /tmp/community-sources-review-body.md (outside the repo
+          checkout, not committed).
           PROMPT
           )"
 
       - name: Check for changes
         id: diff
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
+          if [ -n "$(git status --porcelain -- skills/ rules/ agents/ commands/)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -92,11 +101,11 @@ jobs:
           git checkout -b "$branch"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add outputs/community-sources-review/ skills/community-sources.md
+          git add -A -- skills/ rules/ agents/ commands/ skills/community-sources.md
           git commit -m "chore(community-sources): weekly automated review"
           git push origin "$branch"
           gh pr create \
             --title "chore(community-sources): weekly automated review" \
-            --body "Automated weekly review-community-sources pass. See the dated report under outputs/community-sources-review/ for proposed candidates — none are auto-adopted; adoption is a human decision." \
+            --body-file /tmp/community-sources-review-body.md \
             --head "$branch" \
             --base main
