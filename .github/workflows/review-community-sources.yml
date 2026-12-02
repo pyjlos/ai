@@ -1,0 +1,102 @@
+name: Review community sources
+
+# No specific time was given for "weekly on Wednesday"; 13:00 UTC is an arbitrary
+# pick (mid-morning US time, mid-afternoon Europe) and can be changed freely.
+on:
+  schedule:
+    - cron: "0 13 * * 3"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pi
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
+
+      - name: Install pi-freeflow extension
+        run: pi install npm:pi-freeflow@1.45.0
+
+      - name: Run community sources review
+        # freeflow/longcat:high isn't in pi-freeflow's current model catalog table,
+        # but it is pi-freeflow's own documented --model usage example, so it's
+        # kept as specified rather than substituted for a catalog entry.
+        run: |
+          pi -p --model freeflow/longcat:high "$(cat <<'PROMPT'
+          You are performing the review described by this repo's
+          skills/engineering/review-community-sources/SKILL.md (that skill has
+          disable-model-invocation: true, so it never auto-triggers; follow these
+          steps directly instead of trying to invoke it by name).
+
+          Read skills/community-sources.md. For each entry:
+
+          1. Fetch the repo's current state (shallow clone, git fetch, or browse via
+             the forge) and diff it against the recorded "Last reviewed" ref,
+             scoped to the tracked path for that entry.
+          2. Read what's new or changed in that diff: added, removed, or
+             substantially rewritten skills/rules/agents/commands under the path
+             this repo draws from.
+          3. Compare each new or changed item against what this repo already has
+             (skills/, rules/, agents/, commands/). Skip anything this repo already
+             ported or that duplicates an existing capability.
+          4. For everything left, write one candidate: name, source path, and a
+             one-line rationale for why it's worth adopting (what gap it fills,
+             not a restatement of its description).
+
+          Write the output as a proposal list, grouped by source repo, each
+          candidate formatted as:
+
+            - `<name>` (`<source path>`) — `<one-line rationale>`
+
+          This is a proposal only, for a human or firstmate to decide on later.
+          Do not copy any proposed skill/agent/command file, do not open a PR
+          yourself, do not merge anything — only report.
+
+          Write this proposal list to a new file at
+          outputs/community-sources-review/<YYYY-MM-DD>.md (today's date, one file
+          per run).
+
+          After the review pass, for each repo you actually reviewed (diffed
+          against its prior ref, not skipped), update only its "Last reviewed"
+          line in skills/community-sources.md to the ref you diffed against and
+          today's date. Leave unreviewed entries untouched.
+
+          Make no other file changes: touch only the new dated file under
+          outputs/community-sources-review/ and the "Last reviewed" lines in
+          skills/community-sources.md.
+          PROMPT
+          )"
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open PR with proposal
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="ci/community-sources-review-$(date +%Y-%m-%d)"
+          git checkout -b "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add outputs/community-sources-review/ skills/community-sources.md
+          git commit -m "chore(community-sources): weekly automated review"
+          git push origin "$branch"
+          gh pr create \
+            --title "chore(community-sources): weekly automated review" \
+            --body "Automated weekly review-community-sources pass. See the dated report under outputs/community-sources-review/ for proposed candidates — none are auto-adopted; adoption is a human decision." \
+            --head "$branch" \
+            --base main
