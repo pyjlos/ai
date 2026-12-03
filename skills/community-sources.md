@@ -8,28 +8,28 @@ Each entry: repo, what we draw from it, last-reviewed ref and date.
 
 - URL: https://github.com/cursor/plugins/tree/main/pstack
 - Draws: skills (`skills/pstack/skills/*`)
-- Last reviewed: `f9be7aa00c2b2bf4b13562143a6918445e06b99d` (2026-10-18)
+- Last reviewed: `ee0b0d82edfc0b352f78943a4703b7866d0f98e6` (2026-12-03)
 
 ## cursor/plugins — cursor-team-kit
 
 - URL: https://github.com/cursor/plugins/tree/main/cursor-team-kit
 - Draws: skills (`cursor-team-kit/skills/*`)
-- Last reviewed: `f9be7aa00c2b2bf4b13562143a6918445e06b99d` (2026-10-18)
+- Last reviewed: `ee0b0d82edfc0b352f78943a4703b7866d0f98e6` (2026-12-03)
 
 ## mattpocock/skills
 
 - URL: https://github.com/mattpocock/skills
 - Draws: skills (`skills/engineering/*`, `skills/productivity/*`, `skills/misc/*`; skip `skills/deprecated/*`, `skills/in-progress/*`)
-- Last reviewed: registered, not yet reviewed — baseline ref `49dd158d1076134a641b33efb035946536778336` (2026-10-18)
+- Last reviewed: `1f8d61cb8488f474a657391d7d7bdb78a36642d7` (2026-12-03)
 
 ## humanlayer/skills — show-me
 
 - URL: https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md
 - Draws: skill content (the `pr` skill's Summary-section visuals come from here; see `skills/engineering/pr/CREDITS.md`)
-- Last reviewed: unknown — predates this tracked list; review on next pass to establish a ref and date
+- Last reviewed: `4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329` (2026-12-03)
 
 ## morluto/rea
 
 - URL: https://github.com/morluto/rea
 - Draws: skills (`.agents/skills/reverse-engineer-anything`; see `skills/engineering/reverse-engineer-anything/CREDITS.md`)
-- Last reviewed: `a6a2527ade0fb115358194e29a0538ec9af45846` (2026-11-11)
+- Last reviewed: `542c07ab98e687b2fa4a484e3f36a5cc805eb4bc` (2026-12-03)
