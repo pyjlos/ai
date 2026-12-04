@@ -135,6 +135,16 @@ Requires a handoff document (via `/handoff`) whenever a task ends incomplete, is
 
 ---
 
+### `model-routing.md` — Cost-optimized model tiers
+
+Defines which model tier to use by task weight: Sonnet for the main conversation and ordinary delegated work, Opus reserved for genuinely hard problems (ambiguous architecture, security-sensitive design, expensive-to-unwind decisions), Haiku only for cheap mechanical work with a trivially checkable output. Requires picking the tier upfront rather than escalating mid-task, and surfacing the tradeoff instead of silently downgrading for cost.
+
+**Why it matters:** Default-to-the-biggest-model habits burn cost and tokens on work that doesn't need it, while reflexive downgrades for cost can quietly degrade correctness on the tasks that matter. This rule makes the tier an explicit, stated choice instead of either default.
+
+**Load when:** Every session — it governs model/agent selection, not task substance. Especially relevant when spawning subagents or delegating to workers/scouts.
+
+---
+
 ## Best practices for using rules
 
 **Always load security.md for production code.**

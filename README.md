@@ -22,12 +22,13 @@ commands/        Slash commands — multi-step workflows you invoke with /comman
   /review-pr     Parallel code review of a GitHub PR (pragmatic + security + ponytail)
 
 rules/           Behavioral constraints loaded into every Claude session
-  workflow.md    Research → Plan → Execute → Review (mandatory phases)
-  pragmatic.md   Write the simplest code that works
-  security.md    Hardcoded secrets, injection, auth — non-negotiable
-  testing.md     Test behaviour not implementation
-  git.md         Conventional commits, branch naming, PR hygiene
-  continuity.md  Handoff and resume protocol
+  workflow.md        Research → Plan → Execute → Review (mandatory phases)
+  pragmatic.md       Write the simplest code that works
+  security.md        Hardcoded secrets, injection, auth — non-negotiable
+  testing.md         Test behaviour not implementation
+  git.md             Conventional commits, branch naming, PR hygiene
+  continuity.md      Handoff and resume protocol
+  model-routing.md   Cost-optimized model tiers (Sonnet default, Opus for heavy, Haiku for mechanical)
 
 scripts/
   install.sh     Installer — copies everything into your tool's config directory
