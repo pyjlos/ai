@@ -8,7 +8,7 @@ Each entry: repo, what we draw from it, last-reviewed ref and date.
 
 - URL: https://github.com/cursor/plugins/tree/main/pstack
 - Draws: skills (`skills/pstack/skills/*`)
-- Last reviewed: `f9be7aa00c2b2bf4b13562143a6918445e06b99d` (2026-10-18)
+- Last reviewed: `4d765844c6c93c170ea776e338068c78f9d56030` (2026-12-03)
 
 ## cursor/plugins — cursor-team-kit
 
