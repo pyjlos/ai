@@ -19,3 +19,9 @@ After editing the policy, update the copy here too and re-copy it to each workst
 ## What's not here
 
 `config/startup-memory-budget` (a context-budget number tuned to each machine's actual capacity) and project-registry data (`data/projects.md`, auto-rebuilt from whatever's cloned on that workstation) are intentionally left out — they're machine-specific, not policy.
+
+## `patches/` — fixes to firstmate's own tracked files
+
+Config templates above are for `config/`, which firstmate itself gitignores per-workstation. But `AGENTS.md`, `bin/`, and `.agents/skills/` are *tracked inside the firstmate checkout*, with `origin` pointing at upstream `kunchenguid/firstmate` — a remote we don't control. A local fix to one of those files (e.g. removing a doc redundancy) has no automatic path to another station until there's a personal fork in between.
+
+`patches/` is the stand-in until that fork exists: each fix is saved as a plain diff with an entry in `patches/INDEX.md`. On another station, ask Claude to check this directory and apply anything not yet reflected in that checkout.
