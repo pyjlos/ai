@@ -77,6 +77,8 @@ Also apply a test-quality pass yourself as orchestrator, two-sided, and fold its
 - Flag missing tests, but only for logic this project's own testing philosophy says matters — business logic, non-trivial error paths, boundary conditions — not a line-coverage mandate. A proposed test has to earn its place the same as any other suggested code.
 - Flag tests (existing or newly added in the diff) and comments that are bloat: tests that assert nothing meaningful, retest a third-party library's own behavior, or duplicate another test; comments that restate what the code already says rather than explaining non-obvious why.
 
+Also apply a performance pass yourself as orchestrator (`Skill` tool on `performance-optimization`, not a spawned agent — there's no live app to profile from a diff alone, so this stays pattern-matching against that skill's Red Flags, same ceiling as the test-quality pass above). Check the diff's changed files for: N+1 query patterns, a list/collection endpoint with no pagination, a new index added with no query plan shown before and after, a cache key that omits an input the response depends on, and frontend changes likely to grow bundle size with no size check. Fold findings into the same severity buckets as the spawned agents': a clear anti-pattern with an obvious hot path (N+1 inside a loop over request-scoped data, no pagination on a public list endpoint) is Medium; anything more speculative is Low. Never Critical or High from this pass alone — nothing here has been measured, and measurement is what the `performance-optimization` skill itself requires before a finding can be ranked higher.
+
 **Domain specialists — added deterministically by path, based on the `files` list from Step 3:**
 
 | Changed path matches | Add agent |
@@ -127,7 +129,7 @@ If everything is clean, say so plainly.>
 
 ## Reviewers
 
-<list core reviewers (ponytail, blast-radius, statechart discovery, compatibility/rollback-safety, and test-quality, plus the two spawned core reviewer agents, pragmatic-reviewer and code-reviewer — all of which always run), then domain specialists added and which path rule triggered each, then any judgment-added agent with its one-line justification. If none were added beyond the core reviewers, say so.>
+<list core reviewers (ponytail, blast-radius, statechart discovery, compatibility/rollback-safety, test-quality, and performance, plus the two spawned core reviewer agents, pragmatic-reviewer and code-reviewer — all of which always run), then domain specialists added and which path rule triggered each, then any judgment-added agent with its one-line justification. If none were added beyond the core reviewers, say so.>
 
 ## Findings by severity
 
