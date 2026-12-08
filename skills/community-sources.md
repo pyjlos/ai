@@ -33,3 +33,9 @@ Each entry: repo, what we draw from it, last-reviewed ref and date.
 - URL: https://github.com/morluto/rea
 - Draws: skills (`.agents/skills/reverse-engineer-anything`; see `skills/engineering/reverse-engineer-anything/CREDITS.md`)
 - Last reviewed: `a6a2527ade0fb115358194e29a0538ec9af45846` (2026-11-11)
+
+## addyosmani/agent-skills
+
+- URL: https://github.com/addyosmani/agent-skills
+- Draws: skills (`skills/*/SKILL.md`; adapted, not ported verbatim — our copies drop its plugin/multi-host packaging and shared-reference-sync machinery, since we're Claude Code only)
+- Last reviewed: `57d90c8b288b6d87787e6451f24af6e095ef4488` (2026-12-08) — sourced `accessibility-engineering`, `security-and-hardening`, `performance-optimization`; `observability-and-instrumentation` and `documentation-and-adrs` still unreviewed
