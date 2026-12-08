@@ -362,6 +362,10 @@ Never log:
 
 ## Dashboards
 
+For dashboard layout, readability, and consumability guidance (panel caps, progressive
+disclosure, audience-specific views, alert-to-dashboard linkage), see the `dashboard-design`
+skill: `~/.claude/skills/dashboard-design/SKILL.md`.
+
 ### Service Health Dashboard (required for every service)
 
 Every service must have a Grafana dashboard with these panels:
