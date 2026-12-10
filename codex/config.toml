@@ -1,0 +1,5 @@
+# Installed by scripts/install.sh --tool codex. This repo's AGENTS.md inlines
+# every rule from rules/ (no @-import mechanism exists for Codex), which puts
+# the combined file above Codex's 32 KiB default for project_doc_max_bytes.
+# Raise it so AGENTS.md isn't silently truncated.
+project_doc_max_bytes = 65536

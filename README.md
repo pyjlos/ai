@@ -1,6 +1,6 @@
 # AI Config
 
-Agents, commands, rules, and skills for Claude Code (and optionally GitHub Copilot / Amazon Q).
+Agents, commands, rules, and skills for Claude Code (and optionally GitHub Copilot / Amazon Q / Codex CLI).
 
 Install once, available in every project.
 
@@ -54,7 +54,10 @@ Interactive — it will ask which tool and where to install. Or non-interactive:
 bash scripts/install.sh --tool claude          # ~/.claude/
 bash scripts/install.sh --tool copilot         # ~/.copilot/
 bash scripts/install.sh --tool kiro            # ~/.kiro/
+bash scripts/install.sh --tool codex           # ~/.codex/ + ~/.agents/skills/
 ```
+
+Codex CLI has no equivalent of Claude's rules-with-imports or slash commands: rules are inlined directly into `~/.codex/AGENTS.md` (with `~/.codex/config.toml` raising Codex's file-size limit to fit them), agents become Codex's native `~/.codex/agents/<name>.toml` format, and commands install alongside skills under `~/.agents/skills/` since that's the closest thing Codex still has to a slash command.
 
 **What it does for Claude Code:**
 
