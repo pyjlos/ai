@@ -161,21 +161,37 @@ write_agent() {
   fi
 }
 
-# Remove any entry in $dir whose name is not in the newline-separated
-# $expected_list. Used after each install pass so skills/agents/rules/commands
-# removed from source don't linger forever in the installed copy.
+# Remove an entry in $dir only if THIS installer put it there on a prior run
+# and no longer lists it in the newline-separated $expected_list — so stale
+# skills/agents/rules/commands this repo removed from source don't linger,
+# without ever touching something another tool's installer wrote into the
+# same directory (e.g. a standalone skill installed alongside this repo's).
+# Tracks what it installed last time in $dir/.ai-manifest, a dotfile the `*`
+# glob below never matches. A directory with no manifest yet (first run after
+# this tracking was added, or a directory this installer has never managed)
+# skips pruning once rather than guess which entries are safe to remove.
 prune_dir() {
   local dir="$1" expected_list="$2"
   [[ -d "$dir" ]] || return 0
-  local entry name
-  for entry in "$dir"/*; do
-    [[ -e "$entry" ]] || continue
-    name=$(basename "$entry")
-    if ! grep -Fxq "$name" <<<"$expected_list"; then
-      rm -rf "$entry"
-      warn "  pruned stale: $name"
-    fi
-  done
+  local manifest="$dir/.ai-manifest"
+
+  if [[ ! -f "$manifest" ]]; then
+    warn "  no install manifest yet in $dir — skipping prune this run (prunes normally from the next run on)"
+  else
+    local previously_installed
+    previously_installed=$(cat "$manifest")
+    local entry name
+    for entry in "$dir"/*; do
+      [[ -e "$entry" ]] || continue
+      name=$(basename "$entry")
+      if grep -Fxq "$name" <<<"$previously_installed" && ! grep -Fxq "$name" <<<"$expected_list"; then
+        rm -rf "$entry"
+        warn "  pruned stale: $name"
+      fi
+    done
+  fi
+
+  printf '%s' "$expected_list" > "$manifest"
 }
 
 # Copy a skill SKILL.md to dest, injecting `user-invocable: true` into the
