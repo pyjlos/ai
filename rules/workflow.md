@@ -1,6 +1,6 @@
 # Workflow
 
-For every non-trivial task, follow these four phases in order. Do not skip phases or collapse them together.
+These four phases apply once a task has enough size, ambiguity, or risk that getting the order right matters — a multi-file change, an unclear requirement, anything non-trivial to undo. A one-line fix doesn't need a declared Research phase; go straight to Execute and verify. When the phases do apply, keep them in order: each one grounds the next.
 
 ---
 
@@ -46,10 +46,8 @@ Implement the plan:
 
 Before declaring the task done:
 
-- Lint and typecheck are already green from Phase 3; run the full affected test suite
 - Read your own diff: remove debug logs, commented-out code, and leftover TODOs
-- Verify new behaviour works end-to-end, not just in unit tests
-- If any test is failing or any known issue is unresolved, the task is not done — say so
+- Run and verify tests per `testing.md` — don't declare done over a failing test or an unresolved known issue
 - If a task turns out significantly larger than expected, flag it before proceeding
 
 ---
