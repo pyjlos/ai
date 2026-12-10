@@ -146,7 +146,7 @@ prune_dir() {
   for entry in "$dir"/*; do
     [[ -e "$entry" ]] || continue
     name=$(basename "$entry")
-    if ! printf '%s\n' "$expected_list" | grep -Fxq "$name"; then
+    if ! grep -Fxq "$name" <<<"$expected_list"; then
       rm -rf "$entry"
       warn "  pruned stale: $name"
     fi
