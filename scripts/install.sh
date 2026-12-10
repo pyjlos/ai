@@ -3,7 +3,7 @@
 # AI Agents & Skills Installer
 # =============================================================================
 # Installs agents and skills from this repo into the config directory of your
-# chosen AI tool: Claude Code, GitHub Copilot, or Amazon Q / Kiro.
+# chosen AI tool: Claude Code, GitHub Copilot, Amazon Q / Kiro, or Codex CLI.
 #
 # Each tool has different conventions:
 #   Claude Code  — agents:   ~/.claude/agents/<name>.md
@@ -18,6 +18,16 @@
 #                  rules:    <home>/.kiro/steering/<name>.md (inclusion: always)
 #                  skills:   <home>/.kiro/skills/<name>/SKILL.md
 #                  commands: no equivalent — skipped
+#   Codex CLI    — agents:   <home>/.codex/agents/<name>.toml (Codex's native custom-agent
+#                             format; the Claude `model` field is dropped, Codex picks its own)
+#                  rules:    <home>/.codex/AGENTS.md, rules inlined in place of Claude's
+#                             @-imports (Codex's AGENTS.md has no import syntax), plus
+#                             <home>/.codex/config.toml raising project_doc_max_bytes so the
+#                             combined file isn't truncated at Codex's 32 KiB default
+#                  skills:   <home>/.agents/skills/<name>/SKILL.md (Codex's current global
+#                             skill path, not the legacy ~/.codex/skills)
+#                  commands: installed as skills too — Codex removed its prompts/-based
+#                             slash commands in CLI 0.117 with no direct replacement
 #
 # Usage (interactive):
 #   bash scripts/install.sh
@@ -26,6 +36,7 @@
 #   bash scripts/install.sh --tool claude
 #   bash scripts/install.sh --tool copilot --dir ~/my-workspace
 #   bash scripts/install.sh --tool kiro    --dir ~/my-workspace
+#   bash scripts/install.sh --tool codex   --dir ~/my-workspace
 # =============================================================================
 set -euo pipefail
 
@@ -36,6 +47,7 @@ SKILLS_DIR="$REPO_DIR/skills"
 RULES_DIR="$REPO_DIR/rules"
 HOOKS_DIR="$REPO_DIR/scripts/hooks"
 CLAUDE_CONFIG_DIR="$REPO_DIR/claude"
+CODEX_CONFIG_DIR="$REPO_DIR/codex"
 STATUSLINE_SRC="$REPO_DIR/scripts/statusline.sh"
 
 BOLD="\033[1m"
@@ -90,8 +102,21 @@ agent_description() {
   echo "$desc"
 }
 
+# Strip a leading YAML frontmatter block (--- ... ---) if the file starts
+# with one. A file with no frontmatter passes through unchanged.
+strip_frontmatter() {
+  local file="$1"
+  awk '
+    NR==1 && /^---$/ { infm=1; next }
+    infm && /^---$/ { infm=0; next }
+    infm { next }
+    { print }
+  ' "$file"
+}
+
 # Escape a string for use as a JSON value (handles backslash, double-quote,
-# and the most common control characters).
+# and the most common control characters). TOML basic strings use the same
+# escapes for backslash/quote/tab, so this doubles as the TOML escaper below.
 json_escape() {
   printf '%s' "$1" \
     | sed 's/\\/\\\\/g; s/"/\\"/g; s/	/\\t/g' \
@@ -163,6 +188,22 @@ write_claude_skill() {
     # Insert `user-invocable: true` just before the closing --- of the frontmatter
     awk '/^---$/ && ++fence==2 { print "user-invocable: true" } { print }' \
       "$src" > "$dest"
+  fi
+}
+
+# Convert a command .md file (plain prose, no frontmatter) into a SKILL.md
+# for Codex, which has no slash-command equivalent of its own. If the source
+# already has frontmatter, copy it as-is instead of double-wrapping it.
+write_codex_command_skill() {
+  local src="$1" dest="$2" name="$3"
+  if [[ -n "$(frontmatter_field "$src" "name")" ]]; then
+    cp "$src" "$dest"
+  else
+    local desc
+    desc=$(agent_description "$src")
+    { printf -- '---\nname: %s\ndescription: %s\n---\n\n' "$name" "$desc"
+      cat "$src"
+    } > "$dest"
   fi
 }
 
@@ -351,6 +392,172 @@ install_claude() {
 
   install_rules_claude "$home_dir"
   install_harness_claude "$home_dir"
+}
+
+# -----------------------------------------------------------------------------
+# Codex CLI — rules
+# Codex's AGENTS.md has no import syntax (unlike Claude's @-imports), so this
+# inlines each rule's content directly in place of the matching @-import line
+# from claude/CLAUDE.md, producing one self-contained file.
+# -----------------------------------------------------------------------------
+install_rules_codex() {
+  local home_dir="$1"
+  local codex_home="$home_dir/.codex"
+  local agents_md="$codex_home/AGENTS.md"
+  local claude_md_src="$CLAUDE_CONFIG_DIR/CLAUDE.md"
+
+  header "AGENTS.md  →  $agents_md"
+  mkdir -p "$codex_home"
+
+  if [[ ! -f "$claude_md_src" ]]; then
+    warn "  $claude_md_src not found — skipping AGENTS.md install"
+    return
+  fi
+
+  local tmp
+  tmp=$(mktemp)
+  local rule_name rule_file inlined_rules=""
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^@~/\.claude/rules/(.+)\.md$ ]]; then
+      rule_name="${BASH_REMATCH[1]}"
+      rule_file="$RULES_DIR/${rule_name}.md"
+      if [[ -f "$rule_file" ]]; then
+        { printf '\n## %s\n\n' "$rule_name"; cat "$rule_file"; printf '\n'; } >> "$tmp"
+        inlined_rules+="${rule_name}"$'\n'
+      fi
+    else
+      printf '%s\n' "$line" >> "$tmp"
+    fi
+  done < "$claude_md_src"
+
+  # Inline any rule not already referenced by an @-import line above, the
+  # same completeness guarantee install_rules_claude gives its own CLAUDE.md.
+  while IFS= read -r -d '' f; do
+    rule_name=$(basename "$f" .md)
+    if ! grep -Fxq "$rule_name" <<<"$inlined_rules"; then
+      { printf '\n## %s\n\n' "$rule_name"; cat "$f"; printf '\n'; } >> "$tmp"
+    fi
+  done < <(find_rules)
+
+  if [[ -f "$agents_md" ]] && ! cmp -s "$tmp" "$agents_md"; then
+    cp "$agents_md" "$agents_md.bak"
+    info "  existing AGENTS.md backed up to AGENTS.md.bak"
+  fi
+  cp "$tmp" "$agents_md"
+  rm -f "$tmp"
+  success "  AGENTS.md ($(wc -c < "$agents_md" | tr -d ' ') bytes)"
+}
+
+# -----------------------------------------------------------------------------
+# Codex CLI — harness (config.toml)
+# Ships project_doc_max_bytes raised above Codex's 32 KiB default, since the
+# inlined AGENTS.md above is bigger than that once every rule is folded in.
+# -----------------------------------------------------------------------------
+install_harness_codex() {
+  local home_dir="$1"
+  local codex_home="$home_dir/.codex"
+  local config_out="$codex_home/config.toml"
+  local config_src="$CODEX_CONFIG_DIR/config.toml"
+
+  header "Settings  →  $config_out"
+  mkdir -p "$codex_home"
+  if [[ ! -f "$config_src" ]]; then
+    warn "  $config_src not found, skipped"
+    return
+  fi
+  if [[ -f "$config_out" ]] && ! cmp -s "$config_src" "$config_out"; then
+    cp "$config_out" "$config_out.bak"
+    info "  existing config.toml backed up to config.toml.bak"
+  fi
+  cp "$config_src" "$config_out"
+  success "  config.toml"
+}
+
+# -----------------------------------------------------------------------------
+# Codex CLI
+# Agents:   <home>/.codex/agents/<name>.toml  (Codex's native custom-agent format)
+# Skills:   <home>/.agents/skills/<name>/SKILL.md  (current global skill path)
+# Commands: installed alongside skills, synthesizing frontmatter — Codex
+#           removed its prompts/-based slash commands in CLI 0.117 with no
+#           direct replacement, and skills are the closest surviving mechanism
+# -----------------------------------------------------------------------------
+install_codex() {
+  local home_dir="$1"
+  local agents_out="$home_dir/.codex/agents"
+  local skills_out="$home_dir/.agents/skills"
+
+  header "Agents  →  $agents_out"
+  mkdir -p "$agents_out"
+
+  local count=0
+  local expected_agents=""
+  while IFS= read -r -d '' f; do
+    local name desc body
+    name=$(agent_name "$f")
+    desc=$(agent_description "$f")
+    body=$(strip_frontmatter "$f")
+    expected_agents+="${name}.toml"$'\n'
+    if grep -qF "'''" <<<"$body"; then
+      # A literal triple-single-quote in the body would terminate a TOML
+      # literal string early; fall back to an escaped basic string for it.
+      {
+        printf 'name = "%s"\n' "$(json_escape "$name")"
+        printf 'description = "%s"\n' "$(json_escape "$desc")"
+        printf 'developer_instructions = """\n%s\n"""\n' "$(json_escape "$body")"
+      } > "$agents_out/${name}.toml"
+    else
+      # TOML literal strings ('''...''') keep backslashes literal, unlike
+      # basic strings ("""..."""), which would reject the raw regex and
+      # Windows-path backslashes these agent personas are full of.
+      {
+        printf 'name = "%s"\n' "$(json_escape "$name")"
+        printf 'description = "%s"\n' "$(json_escape "$desc")"
+        printf "developer_instructions = '''\n%s\n'''\n" "$body"
+      } > "$agents_out/${name}.toml"
+    fi
+    success "  $name"
+    count=$(( count + 1 ))
+  done < <(find_agents)
+  info "$count agents installed (model fields dropped — Codex picks its own model)"
+  prune_dir "$agents_out" "$expected_agents"
+
+  header "Skills  →  $skills_out"
+  mkdir -p "$skills_out"
+
+  local scount=0
+  local expected_skills=""
+  while IFS= read -r -d '' f; do
+    local skill_name skill_src_dir
+    skill_src_dir="$(dirname "$f")"
+    skill_name=$(basename "$skill_src_dir")
+    expected_skills+="$skill_name"$'\n'
+    mkdir -p "$skills_out/$skill_name"
+    cp "$f" "$skills_out/$skill_name/SKILL.md"
+    find "$skill_src_dir" -maxdepth 1 -type f ! -name "SKILL.md" -print0 \
+      | while IFS= read -r -d '' extra; do
+          cp "$extra" "$skills_out/$skill_name/$(basename "$extra")"
+        done
+    success "  $skill_name"
+    scount=$(( scount + 1 ))
+  done < <(find_skills)
+  info "$scount skills installed"
+
+  header "Commands  →  $skills_out (as skills)"
+  local ccount=0
+  while IFS= read -r -d '' f; do
+    local cmd_name
+    cmd_name=$(basename "$f" .md)
+    expected_skills+="$cmd_name"$'\n'
+    mkdir -p "$skills_out/$cmd_name"
+    write_codex_command_skill "$f" "$skills_out/$cmd_name/SKILL.md" "$cmd_name"
+    success "  $cmd_name"
+    ccount=$(( ccount + 1 ))
+  done < <(find_commands)
+  info "$ccount commands installed as skills"
+  prune_dir "$skills_out" "$expected_skills"
+
+  install_rules_codex "$home_dir"
+  install_harness_codex "$home_dir"
 }
 
 # -----------------------------------------------------------------------------
@@ -557,7 +764,7 @@ while [[ $# -gt 0 ]]; do
     --tool)  TOOL="$2";        shift 2 ;;
     --dir)   INSTALL_DIR="$2"; shift 2 ;;
     -h|--help)
-      echo "Usage: $0 [--tool claude|copilot|kiro] [--dir <path>]"
+      echo "Usage: $0 [--tool claude|copilot|kiro|codex] [--dir <path>]"
       exit 0
       ;;
     *) error "Unknown argument: $1. Run with --help for usage." ;;
@@ -577,13 +784,15 @@ if [[ -z "$TOOL" ]]; then
   echo "  [1] Claude Code"
   echo "  [2] GitHub Copilot"
   echo "  [3] Amazon Q / Kiro"
+  echo "  [4] Codex CLI"
   echo ""
-  read -rp "Your choice [1-3]: " TOOL_CHOICE
+  read -rp "Your choice [1-4]: " TOOL_CHOICE
   case "$TOOL_CHOICE" in
     1) TOOL="claude"  ;;
     2) TOOL="copilot" ;;
     3) TOOL="kiro"    ;;
-    *) error "Invalid choice. Enter 1, 2, or 3." ;;
+    4) TOOL="codex"   ;;
+    *) error "Invalid choice. Enter 1, 2, 3, or 4." ;;
   esac
 fi
 
@@ -592,7 +801,8 @@ case "$TOOL" in
   claude)  DEFAULT_DIR="$HOME/.claude" ;;
   copilot) DEFAULT_DIR="$HOME" ;;
   kiro)    DEFAULT_DIR="$HOME" ;;
-  *)       error "Unknown tool '$TOOL'. Valid values: claude, copilot, kiro" ;;
+  codex)   DEFAULT_DIR="$HOME" ;;
+  *)       error "Unknown tool '$TOOL'. Valid values: claude, copilot, kiro, codex" ;;
 esac
 
 if [[ -z "$INSTALL_DIR" ]]; then
@@ -617,6 +827,7 @@ case "$TOOL" in
   claude)  install_claude  "$INSTALL_DIR" ;;
   copilot) install_copilot "$INSTALL_DIR" ;;
   kiro)    install_kiro    "$INSTALL_DIR" ;;
+  codex)   install_codex   "$INSTALL_DIR" ;;
 esac
 
 header "Done!"
