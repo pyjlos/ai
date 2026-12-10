@@ -39,3 +39,9 @@ Each entry: repo, what we draw from it, last-reviewed ref and date.
 - URL: https://github.com/addyosmani/agent-skills
 - Draws: skills (`skills/*/SKILL.md`; adapted, not ported verbatim — our copies drop its plugin/multi-host packaging and shared-reference-sync machinery, since we're Claude Code only)
 - Last reviewed: `57d90c8b288b6d87787e6451f24af6e095ef4488` (2026-12-08) — sourced `accessibility-engineering`, `security-and-hardening`, `performance-optimization`; `observability-and-instrumentation` and `documentation-and-adrs` still unreviewed
+
+## DannyMac180/skills
+
+- URL: https://github.com/DannyMac180/skills
+- Draws: skills (`<skill-name>/SKILL.md`; standalone, no plugin infra to strip)
+- Last reviewed: `d31bdc9679ff2e51677981c2d6781cf53669a4f0` (2026-12-10) — sourced `be-delusional` (see `skills/engineering/be-delusional/SKILL.md` frontmatter credits; same concept also proposed, not yet implemented, in cursor/plugins issue #1376)
