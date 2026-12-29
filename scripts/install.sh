@@ -37,6 +37,13 @@
 #   bash scripts/install.sh --tool copilot --dir ~/my-workspace
 #   bash scripts/install.sh --tool kiro    --dir ~/my-workspace
 #   bash scripts/install.sh --tool codex   --dir ~/my-workspace
+#
+# --with-plugins (Claude Code only): also registers and installs every
+#   external Claude Code plugin listed in plugins.txt, via the `claude plugin`
+#   CLI. Opt-in — these are third-party plugins (native binaries, their own
+#   marketplaces), a different trust tier from the vendored agents/skills/
+#   rules above.
+#   bash scripts/install.sh --tool claude --with-plugins
 # =============================================================================
 set -euo pipefail
 
@@ -770,17 +777,49 @@ JSON
 }
 
 # -----------------------------------------------------------------------------
+# External plugins (Claude Code only)
+# Reads plugins.txt (repo root): one "<marketplace-source> <plugin-id>" pair
+# per line, blank lines and #-comments ignored. Registers each marketplace
+# then installs the plugin via the `claude plugin` CLI — a separate
+# distribution channel from the vendored agents/commands/rules/skills above
+# (third-party code, its own marketplace registry), so it stays opt-in behind
+# --with-plugins rather than running by default.
+# -----------------------------------------------------------------------------
+install_plugins() {
+  local plugins_file="$REPO_DIR/plugins.txt"
+  if [[ ! -f "$plugins_file" ]]; then
+    warn "plugins.txt not found, skipping plugin install"
+    return
+  fi
+  if ! command -v claude >/dev/null 2>&1; then
+    error "claude CLI not found on PATH — required for --with-plugins"
+  fi
+
+  header "Plugins  →  claude plugin install"
+  local marketplace plugin
+  while read -r marketplace plugin; do
+    [[ -z "$marketplace" || "$marketplace" == \#* ]] && continue
+    info "  marketplace: $marketplace"
+    claude plugin marketplace add "$marketplace" || true
+    claude plugin install "$plugin"
+    success "  $plugin"
+  done < "$plugins_file"
+}
+
+# -----------------------------------------------------------------------------
 # Argument parsing
 # -----------------------------------------------------------------------------
 TOOL=""
 INSTALL_DIR=""
+WITH_PLUGINS=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --tool)  TOOL="$2";        shift 2 ;;
-    --dir)   INSTALL_DIR="$2"; shift 2 ;;
+    --tool)          TOOL="$2";        shift 2 ;;
+    --dir)           INSTALL_DIR="$2"; shift 2 ;;
+    --with-plugins)  WITH_PLUGINS=1;   shift ;;
     -h|--help)
-      echo "Usage: $0 [--tool claude|copilot|kiro|codex] [--dir <path>]"
+      echo "Usage: $0 [--tool claude|copilot|kiro|codex] [--dir <path>] [--with-plugins]"
       exit 0
       ;;
     *) error "Unknown argument: $1. Run with --help for usage." ;;
@@ -845,6 +884,14 @@ case "$TOOL" in
   kiro)    install_kiro    "$INSTALL_DIR" ;;
   codex)   install_codex   "$INSTALL_DIR" ;;
 esac
+
+if [[ "$WITH_PLUGINS" == "1" ]]; then
+  if [[ "$TOOL" != "claude" ]]; then
+    warn "--with-plugins only applies to Claude Code — skipping"
+  else
+    install_plugins
+  fi
+fi
 
 header "Done!"
 echo ""
