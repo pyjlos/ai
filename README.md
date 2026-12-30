@@ -33,6 +33,9 @@ rules/           Behavioral constraints loaded into every Claude session
 scripts/
   install.sh     Installer — copies everything into your tool's config directory
 
+plugins.txt      External Claude Code plugins (marketplace source + plugin id),
+                 installed via `install.sh --with-plugins`
+
 skills/          Reusable skill definitions (invocable via the skills system)
 templates/       Starter templates (CLAUDE.md, outputs structure, tasks)
 evals/           Eval harness template — clone into a project to verify agent outputs
@@ -58,6 +61,12 @@ bash scripts/install.sh --tool codex           # ~/.codex/ + ~/.agents/skills/
 ```
 
 Codex CLI has no equivalent of Claude's rules-with-imports or slash commands: rules are inlined directly into `~/.codex/AGENTS.md` (with `~/.codex/config.toml` raising Codex's file-size limit to fit them), agents become Codex's native `~/.codex/agents/<name>.toml` format, and commands install alongside skills under `~/.agents/skills/` since that's the closest thing Codex still has to a slash command.
+
+Add `--with-plugins` (Claude Code only) to also register and install every external plugin listed in `plugins.txt`:
+
+```bash
+bash scripts/install.sh --tool claude --with-plugins
+```
 
 **What it does for Claude Code:**
 
@@ -131,6 +140,22 @@ The `outputs/` directory is created automatically in whatever project you're wor
 outputs/handoffs/     # ephemeral, don't commit
 outputs/reviews/      # ephemeral, don't commit
 ```
+
+---
+
+## External tools
+
+Some capabilities are worth pulling in from outside this repo rather than vendoring — usually because they ship a native binary, their own update channel, or a Claude Code plugin marketplace rather than a plain `SKILL.md`. These are tracked in `plugins.txt` (one `<marketplace-source> <plugin-id>` pair per line) and installed via `scripts/install.sh --tool claude --with-plugins`, which runs `claude plugin marketplace add` + `claude plugin install` for each entry.
+
+Currently listed:
+
+- **[Impeccable](https://impeccable.style/)** (`pbakaus/impeccable`) — design-quality hook for frontend work. Scans edited UI files for ~60 known "AI design slop" defaults (broken images, overflow, gradient text, contrast failures, design-system drift) and runs a deeper taste/rhythm pass at the end of a turn. Runs as deterministic pattern-matching, no LLM call or API key.
+
+Two things this install step does *not* cover, because they're project state rather than machine state:
+- **Restarting Claude Code** after a plugin install, to pick it up.
+- **Per-project activation** — e.g. Impeccable's `/impeccable hooks on` writes into *that project's* `.claude/settings.local.json` and `.impeccable/config.json`. Run it once in each project you want the hook active in; it isn't something this repo can carry across machines for you.
+
+To add another plugin: append a line to `plugins.txt` and a bullet above — no script changes needed.
 
 ---
 

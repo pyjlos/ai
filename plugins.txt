@@ -1,0 +1,7 @@
+# External Claude Code plugins, installed by `scripts/install.sh --with-plugins`.
+#
+# One plugin per line: <marketplace-source>  <plugin-id>
+# Blank lines and lines starting with # are ignored.
+#
+# marketplace-source            plugin-id
+pbakaus/impeccable               impeccable@impeccable
